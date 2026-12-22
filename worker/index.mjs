@@ -160,19 +160,19 @@ export default {
     const url = new URL(req.url);
     const p = url.pathname, m = req.method;
     try {
-      if (p === '/blog/') return rellenar(req, env, 'ol.posts', async () => (await posts(env)).map((x) => pintarPost(x)).join('\n'));
-      if (/^\/((es|en)\/)?about\/$/.test(p)) return rellenar(req, env, 'div.azar', async () =>
+      if (p === '/blog/') return await rellenar(req, env, 'ol.posts', async () => (await posts(env)).map((x) => pintarPost(x)).join('\n'));
+      if (/^\/((es|en)\/)?about\/$/.test(p)) return await rellenar(req, env, 'div.azar', async () =>
         (await leer(env, `${VISIBLES} AND image_key IS NOT NULL ORDER BY RANDOM() LIMIT 1`)).map((x) => fotoPost(x)).join('\n'));
       // las claves (2026/11/<uuid>.webp) no llevan nada que descodificar
-      if (p.startsWith('/media/') && (m === 'GET' || m === 'HEAD')) return media(p.slice(7), env);
+      if (p.startsWith('/media/') && (m === 'GET' || m === 'HEAD')) return await media(p.slice(7), env);
       if (p === '/api/posts' && m === 'GET') return Response.json(await posts(env));
-      if (p === '/api/login' && m === 'POST') return login(req, env);
+      if (p === '/api/login' && m === 'POST') return await login(req, env);
       if (p === '/api/logout' && m === 'POST') return ir('/', { 'set-cookie': cookie('', 0) });
 
       // a partir de aquí, con la contraseña
       const ok = await dentro(req, env);
       if (p === '/admin/') return ok
-        ? rellenar(req, env, 'ol.posts', async () => (await posts(env)).map((x) => pintarPost(x, { borrar: true })).join('\n'))
+        ? await rellenar(req, env, 'ol.posts', async () => (await posts(env)).map((x) => pintarPost(x, { borrar: true })).join('\n'))
         : ir('/login/');
       if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
       if (!ok) return texto('cal entrar amb la contrasenya (torna a /admin/)', 401);
@@ -181,9 +181,9 @@ export default {
         return Response.json(tot, { headers: { 'content-disposition': `attachment; filename="blog-${new Date().toISOString().slice(0, 10)}.json"` } });
       }
       if (!deAqui(req)) return texto('no', 403);
-      if (p === '/api/posts' && m === 'POST') return publicar(req, env);
+      if (p === '/api/posts' && m === 'POST') return await publicar(req, env);
       const id = /^\/api\/posts\/(\d+)$/.exec(p)?.[1];
-      if (id && m === 'DELETE') return esborrar(id, env);
+      if (id && m === 'DELETE') return await esborrar(id, env);
       return texto('no hi és', 404);
     } catch (e) {
       console.error(e);
